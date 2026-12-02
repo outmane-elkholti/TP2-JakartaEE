@@ -1,6 +1,6 @@
 package ma.emsi.elkholti.tp2partie2elkholti.jsf;
 
-import ma.emsi.elkholti.tp2partie2elkholti.service.GenerateurReponse;
+import ma.emsi.elkholti.tp2partie2elkholti.llm.LlmClient;
 import jakarta.faces.application.FacesMessage;
 import jakarta.faces.context.FacesContext;
 import jakarta.faces.model.SelectItem;
@@ -55,7 +55,7 @@ public class Bb implements Serializable {
      * Service pour modifier la question et générer la réponse.
      */
     @Inject
-    private GenerateurReponse generateurReponse;
+    private LlmClient llmClient;
 
     /**
      * Contexte JSF. Utilisé pour qu'un message d'erreur s'affiche dans le formulaire.
@@ -120,22 +120,30 @@ public class Bb implements Serializable {
      */
     public String envoyer() {
         if (this.question == null || this.question.isBlank()) {
-            // Erreur ! Le formulaire va être réaffiché en réponse à la requête POST, avec un message d'erreur.
-            FacesMessage message = new FacesMessage(FacesMessage.SEVERITY_ERROR,
-                    "Texte question vide", "Il manque le texte de la question");
+            FacesMessage message = new FacesMessage(
+                    FacesMessage.SEVERITY_ERROR,
+                    "Texte question vide",
+                    "Il manque le texte de la question"
+            );
+
             facesContext.addMessage(null, message);
             return null;
         }
 
-        // Traite la question pour construire la réponse.
-        if (this.conversation.isEmpty()) { // Si la conversation n'a pas encore commencé
-            // Fige la liste déroulante qui permet de choisir le rôle système
+        if (this.conversation.isEmpty()) {
+            // Fige la liste déroulante du rôle système
             this.roleSystemeChangeable = false;
-        }
-        this.reponse = this.generateurReponse.genererReponse(this.question, this.roleSysteme);
 
-        // La conversation contient l'historique des questions-réponses depuis le début.
+            // Initialise le rôle système du LLM
+            this.llmClient.setSystemRole(this.roleSysteme);
+        }
+
+        // Envoie la question au LLM
+        this.reponse = this.llmClient.chat(this.question);
+
+        // Affiche la conversation
         afficherConversation();
+
         return null;
     }
 
